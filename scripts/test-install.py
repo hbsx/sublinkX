@@ -34,6 +34,14 @@ id() { echo 0; }
 systemctl() { return 0; }
 source "$1/functions.sh"
 '''
+    check_arch = r'''
+machine=$2
+uname() { echo "$machine"; }
+test "$(get_asset_name)" = "$3"
+'''
+    for machine, asset in (("x86_64", "sublink_amd64"), ("i686", "sublink_386"), ("aarch64", "sublink_arm64")):
+        subprocess.run(["bash", "-c", setup + check_arch, "test", str(app), machine, asset],
+                       check=True, timeout=20)
     failed = r'''
 restart_and_wait() { echo migrated > "$INSTALL_DIR/db/config.yaml"; return 1; }
 printf '#!/bin/bash\nexit 0\n' > "$INSTALL_DIR/new-binary"

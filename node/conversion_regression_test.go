@@ -31,6 +31,30 @@ func clashProxyForTest(t *testing.T, link string, cert bool) map[string]interfac
 	return config.Proxies[0]
 }
 
+func TestClashVLESSEncryption(t *testing.T) {
+	const base = "vless://0233d11c-15a4-47d3-ade3-48ffca0ce119@example.test:443?security=tls&type=xhttp&mode=packet-up&path=%2Ftest%2Fpq"
+	key := "mlkem768x25519plus.native.1rtt." + strings.Repeat("A", 1579)
+	for _, alpn := range []string{"h2", "h3"} {
+		t.Run(alpn, func(t *testing.T) {
+			proxy := clashProxyForTest(t, base+"&alpn="+alpn+"&encryption="+key, false)
+			if proxy["encryption"] != key {
+				t.Fatal("VLESS encryption was dropped or changed")
+			}
+			opts, _ := proxy["xhttp-opts"].(map[string]interface{})
+			protocols, _ := proxy["alpn"].([]interface{})
+			if proxy["network"] != "xhttp" || opts["mode"] != "packet-up" || opts["path"] != "/test/pq" ||
+				len(protocols) != 1 || protocols[0] != alpn {
+				t.Fatal("XHTTP transport settings changed")
+			}
+		})
+	}
+	for _, suffix := range []string{"", "&encryption=", "&encryption=none"} {
+		if _, ok := clashProxyForTest(t, base+suffix, false)["encryption"]; ok {
+			t.Errorf("disabled encryption must be omitted for %q", suffix)
+		}
+	}
+}
+
 func surgeConfigForTest(t *testing.T, link string, cert bool) string {
 	t.Helper()
 	template := filepath.Join(t.TempDir(), "surge.conf")

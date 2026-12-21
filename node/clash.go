@@ -27,6 +27,7 @@ type Proxy struct {
 	Tls                bool                   `yaml:"tls,omitempty"`
 	Servername         string                 `yaml:"servername,omitempty"`
 	Flow               string                 `yaml:"flow,omitempty"`
+	Encryption         string                 `yaml:"encryption,omitempty"`
 	AlterId            string                 `yaml:"alterId,omitempty"`
 	Network            string                 `yaml:"network,omitempty"`
 	Reality_opts       map[string]interface{} `yaml:"reality-opts,omitempty"`
@@ -324,6 +325,9 @@ func EncodeClash(urls []string, sqlconfig SqlConfig) ([]byte, error) {
 				Udp:                sqlconfig.Udp,
 				Skip_cert_verify:   sqlconfig.Cert,
 				Tls:                tls,
+			}
+			if !strings.EqualFold(vless.Query.Encryption, "none") {
+				vlessproxy.Encryption = vless.Query.Encryption
 			}
 			proxys = append(proxys, vlessproxy)
 		case Scheme == "hy" || Scheme == "hysteria":

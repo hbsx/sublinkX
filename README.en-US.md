@@ -150,7 +150,9 @@ cd sublinkX
 docker compose up -d
 ```
 
-Compose pulls the matching AMD64, ARMv7, or ARM64 image built by this repository. Persistent data is stored in `data/db`, `data/template`, and `data/logs`. The configuration uses `restart: unless-stopped`, so the container starts again after Docker or the server restarts.
+Compose pulls the matching AMD64, 32-bit x86 (SSE2 required), ARMv7, or ARM64 image built by this repository. Persistent data is stored in `data/db`, `data/template`, and `data/logs`. The configuration uses `restart: unless-stopped`, so the container starts again after Docker or the server restarts.
+
+Clash YAML exports preserve the VLESS `encryption` parameter unless it is empty or set to `none`. VLESS Encryption requires a compatible client core.
 
 Copy `.env.example` to `.env` to change the host port, pin an image version, or reuse existing data. `SUBLINK_PORT` changes only the host port; keep `port: 8000` in the container's `db/config.yaml`.
 

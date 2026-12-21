@@ -11,6 +11,7 @@ README.en-US.md
 docker-compose*.yml
 *.sh
 sublink_amd64
+sublink_386
 sublink_arm64
 sublink.exe
 static.pre-captcha-*

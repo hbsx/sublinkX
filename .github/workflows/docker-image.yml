@@ -108,7 +108,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm/v7,linux/arm64
+          platforms: linux/amd64,linux/386,linux/arm/v7,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -138,14 +138,14 @@ jobs:
         run: |
           bash build.sh
           test "$(./sublink_amd64 --version)" = "${GITHUB_REF_NAME#v}"
-          sha256sum sublink_amd64 sublink_arm64 sublink.exe > SHA256SUMS
+          sha256sum sublink_amd64 sublink_386 sublink_arm64 sublink.exe > SHA256SUMS
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" sublink_amd64 sublink_arm64 sublink.exe SHA256SUMS --clobber
+            gh release upload "$GITHUB_REF_NAME" sublink_amd64 sublink_386 sublink_arm64 sublink.exe SHA256SUMS --clobber
           else
-            gh release create "$GITHUB_REF_NAME" sublink_amd64 sublink_arm64 sublink.exe SHA256SUMS \
+            gh release create "$GITHUB_REF_NAME" sublink_amd64 sublink_386 sublink_arm64 sublink.exe SHA256SUMS \
               --verify-tag --latest --title "sublinkX $GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
           fi

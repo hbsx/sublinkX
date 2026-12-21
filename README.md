@@ -170,7 +170,9 @@ cd sublinkX
 docker compose up -d
 ```
 
-Compose 会拉取本仓库自动构建的 AMD64、ARMv7 或 ARM64 镜像。运行数据保存在仓库目录下的 `data/db`、`data/template` 和 `data/logs` 中。配置已启用 `restart: unless-stopped`，Docker 服务或服务器重启后会自动恢复容器。
+Compose 会按平台拉取 AMD64、32 位 x86（需要 SSE2）、ARMv7 或 ARM64 镜像。运行数据保存在仓库目录下的 `data/db`、`data/template` 和 `data/logs` 中。配置已启用 `restart: unless-stopped`，Docker 服务或服务器重启后会自动恢复容器。
+
+导出 Clash YAML 时，VLESS 链接中的非空、非 `none` 的 `encryption` 参数会保留。使用 VLESS Encryption 需要客户端内核支持该功能。
 
 如需修改宿主机端口、固定镜像版本或使用已有数据，先复制 `.env.example` 为 `.env`。例如将 `SUBLINK_PORT=8080`，即可访问宿主机的 8080 端口，容器内的 `db/config.yaml` 仍保持 `port: 8000`。
 

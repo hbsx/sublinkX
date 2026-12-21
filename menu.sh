@@ -15,6 +15,7 @@ get_latest_release() {
 get_asset_name() {
     case "$(uname -m)" in
         x86_64|amd64) echo sublink_amd64 ;;
+        i686|x86|386) echo sublink_386 ;;
         aarch64|arm64) echo sublink_arm64 ;;
         *) return 1 ;;
     esac
