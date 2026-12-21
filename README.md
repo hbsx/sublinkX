@@ -65,6 +65,12 @@
 
 ## 更新说明
 
+### 2026-12-21 · VLESS 订阅修复与 Linux x86 支持
+
+- 修复导出 Clash/Mihomo 订阅时丢失 VLESS `encryption` 的问题。使用 XHTTP 的 H3 和 H2 节点都能保留原链接中的后量子加密参数。客户端内核和服务端也需支持对应配置。
+- Docker 镜像新增 Linux 32 位 x86（`386`，需要 SSE2），继续支持 x86-64（`amd64`）、ARMv7 和 ARM64。
+- 升级前备份数据，拉取 `ghcr.io/hbsx/sublinkx:sha-feb2e45` 并用原配置重建容器，然后刷新客户端订阅。详见[升级步骤和验证范围](RELEASE_NOTES.md)。
+
 ### 开发版：登录 IP 记录与 Telegram 提醒
 
 账号设置新增最近 **20 条**登录成功/失败记录（时间、来源 IP、设备）及 Telegram 登录提醒。记录只驻留内存，重启清空；提醒配置仅在主动保存时持久写入。支持可信反代/Cloudflare Tunnel 来源识别、Telegram 独立 HTTP 代理及失败尝试合并提醒。普通日志默认仅输出控制台，Compose 默认关闭应用与 Docker 日志。

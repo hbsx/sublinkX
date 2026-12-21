@@ -53,6 +53,12 @@ Actual availability also depends on the receiving client's version. Unsupported 
 
 ## Release notes
 
+### 2026-12-21 · VLESS subscription fix and Linux x86 support
+
+- Clash/Mihomo exports now preserve VLESS `encryption` values from source links, including post-quantum settings for XHTTP over H3 or H2. Both the client core and server must support the configuration.
+- Docker images now support 32-bit Linux x86 (`386`, SSE2 required) alongside x86-64 (`amd64`), ARMv7 and ARM64.
+- Back up your data, pull `ghcr.io/hbsx/sublinkx:sha-feb2e45`, recreate the container with the existing settings and mounts, then refresh the client subscription. See the [verified build](https://github.com/hbsx/sublinkX/actions/runs/50798630126).
+
 ### [2.1.5](https://github.com/hbsx/sublinkX/releases/tag/2.1.5) · 2026-10-13
 
 - Parse v2rayN TUIC links with `UUID%3Apassword` into separate credentials for Mihomo subscriptions.
