@@ -1,7 +1,10 @@
 package node
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -34,5 +37,16 @@ func TestHysteria2PeerIsUsedAsSNIFallback(t *testing.T) {
 	v, err := DecodeHY2URL("hysteria2://pass@example.test:443?peer=tls.test")
 	if err != nil || v.Sni != "tls.test" || v.Peer != "tls.test" {
 		t.Fatal("peer alias lost", v, err)
+	}
+}
+
+func TestSurgePreservesMixedCaseSchemes(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "surge.conf")
+	if err := os.WriteFile(file, []byte("[Proxy]\n[Proxy Group]\nAll = select\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	result, err := EncodeSurge([]string{"trojan://a@first.test:443#First", "TROJAN://b@second.test:443#Second"}, SqlConfig{Surge: file})
+	if err != nil || !strings.Contains(result, "Second = trojan, second.test, 443") || !strings.Contains(strings.ReplaceAll(result, " ", ""), "All=select,First,Second") {
+		t.Fatalf("lost a supported proxy or group reference: %v %s", err, result)
 	}
 }

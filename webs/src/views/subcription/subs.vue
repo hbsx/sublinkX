@@ -104,13 +104,19 @@ const addSubs = async ()=>{
     dialogVisible.value = false;
 }
 
+type NodeRow = Node & { subscriptionId: number }
+const isSubscription = (row: Sub | NodeRow): row is Sub => 'Nodes' in row && Array.isArray(row.Nodes)
+const rowKey = (row: Sub | NodeRow) => isSubscription(row)
+  ? 'sub:' + row.ID
+  : 'node:' + row.subscriptionId + ':' + row.ID
+
 const multipleSelection = ref<Sub[]>([])
-const handleSelectionChange = (val: Sub[]) => {
-  multipleSelection.value = val
+const handleSelectionChange = (val: (Sub | NodeRow)[]) => {
+  multipleSelection.value = val.filter(isSubscription)
   
 }
 const selectAll = () => {
-  tableData.value.forEach(row => {
+  currentTableData.value.forEach(row => {
             table.value.toggleRowSelection(row, true)
         })
 }
@@ -195,11 +201,11 @@ const handleDel = (row:any) => {
 }
 
 const selectDel = async () => {
-  const selected = [...multipleSelection.value]
+  const selected = multipleSelection.value.filter(item => Array.isArray(item.Nodes))
   if (selected.length === 0) return
   try {
     await ElMessageBox.confirm(
-      `你是否要删除选中这些 ?`,
+      `确定删除选中的 ${selected.length} 条订阅吗？`,
       '提示',
       {
         confirmButtonText: 'OK',
@@ -246,7 +252,10 @@ const handleCurrentChange = (val: number) => {
 const currentTableData = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value;
   const end = start + pageSize.value;
-  return tableData.value.slice(start, end);
+  return tableData.value.slice(start, end).map(sub => ({
+    ...sub,
+    Nodes: sub.Nodes.map(node => ({ ...node, subscriptionId: sub.ID })),
+  }));
 });
 
 // 复制链接
@@ -286,9 +295,9 @@ const ClientUrl = ref('')
 const handleClient = (subscription:Sub) => {
   let serverAddress = location.protocol + '//' + location.hostname + (location.port ? ':' + location.port : '');
   ClientDiaLog.value = true
-  ClientUrl.value = `${serverAddress}/c/?token=${encodeURIComponent(subscription.Token)}&client=v2ray`
+  ClientUrl.value = `${serverAddress}/c/?token=${encodeURIComponent(subscription.Token)}`
   ClientList.forEach((item:string) => {
-    ClientUrls.value[item]=`${serverAddress}/c/?token=${encodeURIComponent(subscription.Token)}&client=${encodeURIComponent(item)}`
+    ClientUrls.value[item]=`${ClientUrl.value}&client=${encodeURIComponent(item)}`
   })
 }
 
@@ -336,7 +345,7 @@ const toggleSelect = (name: number) => {
       </el-col>
         <el-col v-for="(item,index) in ClientUrls" style="margin-bottom:10px;">
           <el-tag type="success" size="large">{{index}}</el-tag>
-          <el-button @click="handleQrcode(`${item}&client=${index}`,index)">二维码</el-button>
+          <el-button @click="handleQrcode(item,index)">二维码</el-button>
         </el-col>
         </el-row>
     </el-dialog>
@@ -433,10 +442,10 @@ const toggleSelect = (name: number) => {
       style="width: 100%" 
       stripe
       @selection-change="handleSelectionChange" 
-      row-key="ID" 
-      :tree-props="{children: 'Nodes'}"
+      :row-key="rowKey"
+      :tree-props="{ children: 'Nodes', checkStrictly: true }"
       >
-    <el-table-column type="selection" fixed prop="ID" label="id"  />
+    <el-table-column type="selection" fixed :selectable="isSubscription" />
     <el-table-column prop="Name" label="订阅名称 / 节点"  >
     <template #default="{row}">
       <el-tag :type="!row.Nodes ? 'success' : 'primary'" >{{row.Name}}</el-tag>
@@ -466,7 +475,7 @@ const toggleSelect = (name: number) => {
     </el-table-column>
   </el-table>
   <div style="margin-top: 20px" />
-    <el-button type="info" @click="selectAll()">全选</el-button>
+    <el-button type="info" @click="selectAll()">全选本页</el-button>
     <el-button type="warning" @click="toggleSelection()">取消选择</el-button>
     <el-button type="danger" @click="selectDel">批量删除</el-button>
   <div style="margin-top: 20px"/>

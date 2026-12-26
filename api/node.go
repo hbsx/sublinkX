@@ -40,7 +40,7 @@ func DocodeNodeName(nd *models.Node) (models.Node, error) {
 			nd.Name = name
 		}
 	}
-	return *nd, nil
+	return *nd, models.ValidateNodeFields(nd.Name, nd.Link)
 }
 func NodeUpdadte(c *gin.Context) {
 	// var node models.Node

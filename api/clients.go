@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
@@ -52,6 +53,8 @@ func GetClient(c *gin.Context) {
 	}
 }
 
+var errEmptySubscription = errors.New("订阅中没有可用节点，请重新添加节点")
+
 func subscriptionURLs(c *gin.Context) (*models.Subcription, []string, error) {
 	value, ok := c.Get("subscription")
 	sub, valid := value.(*models.Subcription)
@@ -85,10 +88,17 @@ func subscriptionURLs(c *gin.Context) (*models.Subcription, []string, error) {
 			}
 		}
 	}
+	if len(links) == 0 {
+		return nil, nil, errEmptySubscription
+	}
 	return sub, links, nil
 }
 
-func subscriptionError(c *gin.Context) {
+func subscriptionError(c *gin.Context, err error) {
+	if errors.Is(err, errEmptySubscription) {
+		c.String(http.StatusUnprocessableEntity, errEmptySubscription.Error())
+		return
+	}
 	c.String(502, "订阅生成失败，请检查远程来源和模板配置")
 }
 
@@ -101,7 +111,7 @@ func sendSubscription(c *gin.Context, sub *models.Subcription, extension, conten
 func GetV2ray(c *gin.Context) {
 	sub, links, err := subscriptionURLs(c)
 	if err != nil {
-		subscriptionError(c)
+		subscriptionError(c, err)
 		return
 	}
 	sendSubscription(c, sub, "txt", node.Base64Encode(strings.Join(links, "\n")+"\n"))
@@ -110,17 +120,17 @@ func GetV2ray(c *gin.Context) {
 func GetClash(c *gin.Context) {
 	sub, links, err := subscriptionURLs(c)
 	if err != nil {
-		subscriptionError(c)
+		subscriptionError(c, err)
 		return
 	}
 	var config node.SqlConfig
-	if json.Unmarshal([]byte(sub.Config), &config) != nil {
-		subscriptionError(c)
+	if err := json.Unmarshal([]byte(sub.Config), &config); err != nil {
+		subscriptionError(c, err)
 		return
 	}
 	result, err := node.EncodeClash(links, config)
 	if err != nil {
-		subscriptionError(c)
+		subscriptionError(c, err)
 		return
 	}
 	sendSubscription(c, sub, "yaml", string(result))
@@ -129,17 +139,17 @@ func GetClash(c *gin.Context) {
 func GetSurge(c *gin.Context) {
 	sub, links, err := subscriptionURLs(c)
 	if err != nil {
-		subscriptionError(c)
+		subscriptionError(c, err)
 		return
 	}
 	var config node.SqlConfig
-	if json.Unmarshal([]byte(sub.Config), &config) != nil {
-		subscriptionError(c)
+	if err := json.Unmarshal([]byte(sub.Config), &config); err != nil {
+		subscriptionError(c, err)
 		return
 	}
 	result, err := node.EncodeSurge(links, config)
 	if err != nil {
-		subscriptionError(c)
+		subscriptionError(c, err)
 		return
 	}
 	if !strings.Contains(result, "#!MANAGED-CONFIG") {

@@ -31,6 +31,27 @@ func (n *Node) AfterSave(*gorm.DB) error {
 	return nil
 }
 
+// Use the same byte limits for manual edits and backup imports.
+const MaxNodeGroups = 100
+
+func ValidateNodeFields(name, link string) error {
+	if len(name) > 1024 || len(link) > 65536 {
+		return errors.New("名称或链接超出限制")
+	}
+	if strings.ContainsRune(link, 0) {
+		return errors.New("链接包含无效字符")
+	}
+	return nil
+}
+
+func ValidateGroupName(name string) error {
+	// Accept existing group names longer than the original 256-byte import cap.
+	if len(name) > 1024 || strings.ContainsAny(name, ",\x00\r\n") {
+		return errors.New("分组名称无效或超过 1024 字节")
+	}
+	return nil
+}
+
 // 创建分组
 func (gn *GroupNode) Add() error {
 	// 检查分组是否已存在
@@ -149,7 +170,7 @@ func addNode(tx *gorm.DB, n *Node) error {
 	var existingNode Node
 	query := tx.Where("link = ? and name = ?", n.Link, n.Name)
 	if sourceKind(n.SourceType) == "auto" {
-		query = query.Where("(source_type = ? or source_type = ?)", "auto", "")
+		query = query.Where("(source_type IS NULL OR source_type = ? OR source_type = ?)", "auto", "")
 	} else {
 		query = query.Where("source_type = ?", n.SourceType)
 	}
@@ -266,6 +287,12 @@ func replaceNodeGroups(tx *gorm.DB, n *Node, groups []GroupNode) error {
 	for _, group := range groups {
 		if group.Name == "" || seen[group.Name] {
 			continue
+		}
+		if err := ValidateGroupName(group.Name); err != nil {
+			return err
+		}
+		if len(resolved) >= MaxNodeGroups {
+			return errors.New("节点分组数量超出限制")
 		}
 		seen[group.Name] = true
 		var actual GroupNode

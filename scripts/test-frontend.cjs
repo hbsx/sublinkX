@@ -63,6 +63,9 @@ test('Subscription links explicitly select each client format',()=>{
   const source=section('subs.vue','const handleClient =','const Qrdialog');
   const context={location:{protocol:'https:',hostname:'sub.example.test',port:''},ClientDiaLog:{value:false},ClientUrl:{value:''},ClientList:['v2ray','clash','surge'],ClientUrls:{value:{}}};
   vm.createContext(context);vm.runInContext(source+'\nhandleClient({Token:"a&b"});',context);
+  const auto = new URL(context.ClientUrl.value);
+  assert.equal(auto.searchParams.has('client'), false);
+  assert.equal(auto.searchParams.get('token'), 'a&b');
   for(const client of context.ClientList){
     const url=new URL(context.ClientUrls.value[client]);
     assert.equal(url.searchParams.get('client'),client);
@@ -144,4 +147,40 @@ test('Import file selection only previews and clears input for retry',async()=>{
   await vm.runInContext('previewNodeFile(event);',context);
   assert.equal(requests.length,1);assert.equal(requests[0].confirm,false);
   assert.equal(input.value,'');assert.equal(context.importDialog.value,true);
+});
+
+test('Bulk delete excludes child nodes even when their ID matches another subscription', async () => {
+  const src = section('subs.vue', 'const isSubscription =', 'const multipleSelection') +
+    section('subs.vue', 'const handleSelectionChange =', 'const selectAll') +
+    section('subs.vue', 'const selectDel =', 'const currentPage');
+  const calls = [];
+  const parent = { ID: 1, Nodes: [{ ID: 22 }] };
+  const child = { ID: 22, subscriptionId: 1 };
+  const other = { ID: 22, Nodes: [] };
+  const context = vm.createContext({
+    parent, child, other, multipleSelection: { value: [] },
+    ElMessageBox: { confirm: async () => {} }, ElMessage: { success() {} },
+    DelSub: async ({id}) => calls.push(id), getsubs: async () => {},
+  });
+  vm.runInContext(src, context);
+  assert.equal(vm.runInContext('isSubscription(child)', context), false);
+  assert.notEqual(vm.runInContext('rowKey(child)', context), vm.runInContext('rowKey(other)', context));
+  assert.notEqual(vm.runInContext('rowKey(child)', context), vm.runInContext('rowKey({...child,subscriptionId:2})', context));
+  vm.runInContext('handleSelectionChange([parent, child])', context);
+  assert.deepEqual(Array.from(context.multipleSelection.value, row => row.ID), [1]);
+  context.multipleSelection.value.push(child);
+  await vm.runInContext('selectDel()', context);
+  assert.deepEqual(calls, [1]);
+});
+
+test('JSON export rejects legacy groups exceeding the byte limit before download', () => {
+  const source = section('nodes.vue', 'function exportNodeFile()', 'async function previewNodeFile');
+  const warnings = [];
+  const context = vm.createContext({
+    tableDataTemp: {value: [{Name:'Node', Link:'https://example.test', GroupNodes:[{Name:'组'.repeat(342)}]}]},
+    exportFormat: {value:'json'}, exportScope: {value:'all'}, Blob,
+    ElMessage: {warning: message => warnings.push(message)},
+  });
+  vm.runInContext(source + '\nexportNodeFile()', context);
+  assert.match(warnings[0], /第 1 条节点/);
 });

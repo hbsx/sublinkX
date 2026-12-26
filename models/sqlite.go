@@ -40,6 +40,10 @@ func InitSqlite() {
 	if err != nil {
 		log.Fatal("数据表迁移失败: ", err)
 	}
+	// Existing rows get NULL when AutoMigrate adds the source_type column.
+	if err := db.Model(&Node{}).Where("source_type IS NULL").UpdateColumn("source_type", "auto").Error; err != nil {
+		log.Fatal("节点来源类型迁移失败: ", err)
+	}
 	if err := MigrateSecurity(db); err != nil {
 		log.Fatal("安全配置迁移失败: ", err)
 	}

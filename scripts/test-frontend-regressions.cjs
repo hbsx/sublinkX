@@ -104,7 +104,7 @@ test('node and group refresh preserve the current filter and open-dialog mode', 
 
 for (const scenario of [
   { file: 'template.vue', getter: 'gettemps', api: 'DelTemp', key: 'file', rows: [{ file: 'unused.yaml' }, { file: 'used.yaml' }] },
-  { file: 'subs.vue', getter: 'getsubs', api: 'DelSub', key: 'ID', rows: [{ ID: 1 }, { ID: 2 }] },
+  { file: 'subs.vue', getter: 'getsubs', api: 'DelSub', key: 'ID', rows: [{ ID: 1, Nodes: [] }, { ID: 2, Nodes: [] }] },
 ]) {
   test(`${scenario.file} batch deletion waits for responses and keeps failed rows`, async () => {
     const getSource = section(scenario.file, `async function ${scenario.getter}()`,

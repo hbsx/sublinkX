@@ -334,3 +334,54 @@ func TestDeleteNodeClearsAssociationsAndOnlyItsEmptyGroups(t *testing.T) {
 		t.Fatal("node deletion lost unrelated data or left stale associations")
 	}
 }
+
+func TestLastNodeDeletionRejectsEmptySubscriptions(t *testing.T) {
+	testDatabase(t)
+	n := fixtureNode(t, "only")
+	mustTest(t, os.WriteFile("clash.yaml", []byte(testClash), 0600))
+	mustTest(t, os.WriteFile("surge.conf", []byte("[Proxy]\n[Proxy Group]\nAll = select\n"), 0600))
+	sub := models.Subcription{Name: "empty", Config: `{"clash":"clash.yaml","surge":"surge.conf"}`, Nodes: []models.Node{n}}
+	mustTest(t, sub.Add())
+	clients := []string{"v2ray", "clash", "surge"}
+	for _, client := range clients {
+		if w := getFixture(sub, client); w.Code != http.StatusOK {
+			t.Fatalf("%s export failed before deletion: %d", client, w.Code)
+		}
+	}
+	mustTest(t, n.Del())
+	for _, client := range clients {
+		w := getFixture(sub, client)
+		if w.Code != http.StatusUnprocessableEntity || w.Header().Get("Content-Disposition") != "" {
+			t.Errorf("%s returned empty subscription as download: %d", client, w.Code)
+		}
+	}
+}
+
+func TestLongGroupNameBackupRoundTrip(t *testing.T) {
+	testDatabase(t)
+	group := strings.Repeat("a", 257)
+	w := postFixture(NodeAdd, url.Values{"link": {testProxy}, "group": {group}, "source_type": {"auto"}})
+	if w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+	nodes, err := models.GetNodeList()
+	mustTest(t, err)
+	n := nodes[0]
+	content := backupContent(t, []models.NodeBackup{{Name: n.Name, Link: n.Link, SourceType: n.SourceType, Groups: []string{n.GroupNodes[0].Name}}})
+	mustTest(t, n.Del())
+	if w := transferRequest(t, "json", content, true); w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+	nodes, err = models.GetNodeList()
+	mustTest(t, err)
+	if len(nodes) != 1 || len(nodes[0].GroupNodes) != 1 || nodes[0].GroupNodes[0].Name != group {
+		t.Fatal("restored group does not match the original")
+	}
+	tooLong := strings.Repeat("x", 1025)
+	if w := postFixture(NodeAdd, url.Values{"link": {testProxy}, "group": {tooLong}}); w.Code != 400 {
+		t.Fatal("manual add accepted a group that cannot be imported")
+	}
+	if w := transferRequest(t, "json", backupContent(t, []models.NodeBackup{{Link: testProxy, Groups: []string{tooLong}}}), true); w.Code != 400 {
+		t.Fatal("import accepted an oversized group")
+	}
+}
