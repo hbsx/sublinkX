@@ -79,3 +79,16 @@ func TestNodeAddDistinguishesSourceTypesWithoutChangingOtherManualDuplicates(t *
 		t.Fatal("adding auto duplicated or changed a legacy empty source type")
 	}
 }
+
+func TestAutoAddReusesMigratedNullSource(t *testing.T) {
+	testDatabase(t)
+	mustTest(t, models.DB.Exec("ALTER TABLE nodes DROP COLUMN source_type").Error)
+	mustTest(t, models.DB.Exec("INSERT INTO nodes(name, link) VALUES(?, ?)", "Proxy", testProxy).Error)
+	mustTest(t, models.DB.AutoMigrate(&models.Node{}))
+	w := postFixture(NodeAdd, url.Values{"link": {testProxy}, "source_type": {"auto"}, "group": {"Extra"}})
+	nodes, err := models.GetNodeList()
+	mustTest(t, err)
+	if w.Code != 200 || len(nodes) != 1 || len(nodes[0].GroupNodes) != 1 || nodes[0].GroupNodes[0].Name != "Extra" {
+		t.Fatalf("re-adding a legacy node should reuse it and bind the group: status=%d nodes=%d", w.Code, len(nodes))
+	}
+}

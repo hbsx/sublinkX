@@ -102,26 +102,26 @@ func NodeImport(c *gin.Context) {
 			n.SourceType = "auto"
 		}
 		reason := ""
-		if len(n.Name) > 1024 || len(n.Link) > 65536 || len(n.Groups) > 100 {
-			reason = "名称、链接或分组超出限制"
-		}
 		if n.SourceType != "auto" && n.SourceType != "proxy" && n.SourceType != "subscription" {
 			reason = "链接类型无效"
 		}
-		if strings.ContainsRune(n.Link, 0) {
-			reason = "链接包含无效字符"
+		if err := models.ValidateNodeFields(n.Name, n.Link); err != nil {
+			reason = err.Error()
 		}
 		groups := []string{}
 		groupSeen := map[string]bool{}
 		for _, group := range n.Groups {
 			group = strings.TrimSpace(group)
-			if len(group) > 256 || strings.ContainsAny(group, ",\x00\r\n") {
-				reason = "分组名称无效"
+			if err := models.ValidateGroupName(group); err != nil {
+				reason = err.Error()
 			}
 			if group != "" && !groupSeen[group] {
 				groups = append(groups, group)
 				groupSeen[group] = true
 			}
+		}
+		if len(groups) > models.MaxNodeGroups {
+			reason = "节点分组数量超出限制"
 		}
 		n.Groups = groups
 		if reason == "" {

@@ -16,9 +16,10 @@ func EncodeSurge(urls []string, sqlconfig SqlConfig) (string, error) {
 		if _, err := NodeName(link); err != nil {
 			return "", fmt.Errorf("节点解析失败")
 		}
-		Scheme := strings.Split(link, "://")[0]
+		scheme, _, _ := strings.Cut(link, "://")
+		scheme = strings.ToLower(scheme)
 		switch {
-		case Scheme == "ss":
+		case scheme == "ss":
 			ss, err := DecodeSSURL(link)
 			if err != nil {
 				return "", fmt.Errorf("节点解析失败")
@@ -36,7 +37,7 @@ func EncodeSurge(urls []string, sqlconfig SqlConfig) (string, error) {
 				proxy["name"], proxy["server"], proxy["port"], proxy["cipher"], proxy["password"], proxy["udp"])
 			groups = append(groups, ss.Name)
 			proxys = append(proxys, ssproxy)
-		case Scheme == "vmess":
+		case scheme == "vmess":
 			vmess, err := DecodeVMESSURL(link)
 			if err != nil {
 				return "", fmt.Errorf("节点解析失败")
@@ -72,7 +73,7 @@ func EncodeSurge(urls []string, sqlconfig SqlConfig) (string, error) {
 			}
 			groups = append(groups, vmess.Ps)
 			proxys = append(proxys, vmessproxy)
-		case Scheme == "trojan":
+		case scheme == "trojan":
 			trojan, err := DecodeTrojanURL(link)
 			if err != nil {
 				return "", fmt.Errorf("节点解析失败")
@@ -94,7 +95,7 @@ func EncodeSurge(urls []string, sqlconfig SqlConfig) (string, error) {
 			}
 			groups = append(groups, trojan.Name)
 			proxys = append(proxys, trojanproxy)
-		case Scheme == "hysteria2" || Scheme == "hy2":
+		case scheme == "hysteria2" || scheme == "hy2":
 			hy2, err := DecodeHY2URL(link)
 			if err != nil {
 				return "", fmt.Errorf("节点解析失败")
@@ -116,7 +117,7 @@ func EncodeSurge(urls []string, sqlconfig SqlConfig) (string, error) {
 			}
 			groups = append(groups, hy2.Name)
 			proxys = append(proxys, hy2proxy)
-		case Scheme == "tuic":
+		case scheme == "tuic":
 			tuic, err := DecodeTuicURL(link)
 			if err != nil {
 				return "", fmt.Errorf("节点解析失败")

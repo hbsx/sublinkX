@@ -40,6 +40,18 @@ function exportNodeFile() {
   const records = exportScope.value === 'selected' ? multipleSelection.value : tableDataTemp.value;
   if (!records.length) { ElMessage.warning('没有可导出的节点'); return; }
   if (records.length > 5000) { ElMessage.warning('每次最多导出 5000 条，请分批选中导出'); return; }
+  if (exportFormat.value === 'json') {
+    const index = records.findIndex(n => {
+      const groups = n.GroupNodes || [];
+      return new Blob([n.Name]).size > 1024 || new Blob([n.Link]).size > 65536 ||
+        n.Link.includes('\0') || groups.length > 100 ||
+        groups.some(g => new Blob([g.Name]).size > 1024 || /[,\0\r\n]/.test(g.Name));
+    });
+    if (index !== -1) {
+      ElMessage.warning(`第 ${index + 1} 条节点超出备份限制，请调整名称、链接或分组后再导出`);
+      return;
+    }
+  }
   const text = exportFormat.value === 'json'
     ? JSON.stringify({ format: 'sublinkx-nodes', version: 1, nodes: records.map(n => ({
       name: n.Name, link: n.Link, source_type: n.SourceType || 'auto',
