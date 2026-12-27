@@ -66,11 +66,17 @@
 
 ## 更新说明
 
+### [2.1.6](https://github.com/hbsx/sublinkX/releases/tag/2.1.6) · 2026-12-27
+
+- 修复批量删除订阅时可能误删其他订阅的问题，修正自动识别二维码和 Surge 导出。没有可用节点时，订阅下载返回 HTTP 422。
+- 修复旧节点重复添加和长分组名备份问题，更新前端依赖。
+- 升级前备份数据，用 `ghcr.io/hbsx/sublinkx:2.1.6` 按原配置重建容器，再刷新订阅。详见[发布说明](RELEASE_NOTES.md)。
+
 ### 2026-12-21 · VLESS 订阅修复与 Linux x86 支持
 
 - 修复导出 Clash/Mihomo 订阅时丢失 VLESS `encryption` 的问题。使用 XHTTP 的 H3 和 H2 节点都能保留原链接中的后量子加密参数。客户端内核和服务端也需支持对应配置。
 - Docker 镜像新增 Linux 32 位 x86（`386`，需要 SSE2），继续支持 x86-64（`amd64`）、ARMv7 和 ARM64。
-- 升级前备份数据，拉取 `ghcr.io/hbsx/sublinkx:sha-feb2e45` 并用原配置重建容器，然后刷新客户端订阅。详见[升级步骤和验证范围](RELEASE_NOTES.md)。
+- 升级前备份数据，拉取 `ghcr.io/hbsx/sublinkx:sha-feb2e45` 并用原配置重建容器，然后刷新客户端订阅。详见[当时的构建记录](https://github.com/hbsx/sublinkX/actions/runs/50798630126)。
 
 ### 开发版：登录 IP 记录与 Telegram 提醒
 

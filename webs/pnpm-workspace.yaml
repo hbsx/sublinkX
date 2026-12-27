@@ -7,6 +7,9 @@ allowBuilds:
   vue-demi: true
 
 overrides:
+  domutils@<4.1.0: ^4.1.0
+  es-toolkit@<1.53.1: ^1.53.1
+  postcss-selector-parser@>=7.0.0 <7.1.8: ^7.1.8
   follow-redirects: ^1.16.2
   fast-uri@>=3.0.0 <3.1.9: ^3.1.9
   postcss-selector-parser@>=6.0.0 <6.1.5: ^6.1.5

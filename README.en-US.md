@@ -53,6 +53,12 @@ Actual availability also depends on the receiving client's version. Unsupported 
 
 ## Release notes
 
+### [2.1.6](https://github.com/hbsx/sublinkX/releases/tag/2.1.6) · 2026-12-27
+
+- Fixed unintended subscription deletions, client detection in QR codes and skipped Trojan nodes in Surge exports. Empty subscription downloads now return HTTP 422.
+- Fixed duplicate legacy nodes and backup handling for long group names. Updated frontend dependencies.
+- Back up your data, recreate the container with `ghcr.io/hbsx/sublinkx:2.1.6` using the existing settings and mounts, then refresh subscriptions.
+
 ### 2026-12-21 · VLESS subscription fix and Linux x86 support
 
 - Clash/Mihomo exports now preserve VLESS `encryption` values from source links, including post-quantum settings for XHTTP over H3 or H2. Both the client core and server must support the configuration.

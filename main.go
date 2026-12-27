@@ -35,7 +35,7 @@ var embeddedFiles embed.FS
 var Template embed.FS
 
 // 版本号
-const version = "2.1.5"
+const version = "2.1.6"
 
 func Templateinit() {
 	// 设置template路径
